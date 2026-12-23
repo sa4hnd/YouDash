@@ -34,6 +34,28 @@ static id YCPReadObject(id object, NSString *name) {
     return [object respondsToSelector:selector] ? ((id (*)(id, SEL))objc_msgSend)(object, selector) : nil;
 }
 
+static id YCPDelegateIvar(NSString *name) {
+    id delegate = UIApplication.sharedApplication.delegate;
+    Ivar ivar = class_getInstanceVariable([delegate class], name.UTF8String);
+    return ivar ? object_getIvar(delegate, ivar) : nil;
+}
+
+// YouTube attaches its root once, inside -[YTAppViewControllerImpl load], and
+// skips that step when no main window exists yet. A process that iOS started
+// without a phone or car window therefore stays loaded but detached for good:
+// later scene callbacks return early. Finish that single step here.
+BOOL YCPAttachDetachedNativeRoot(void) {
+    UIWindow *window = YCPDelegateIvar(@"_mainWindow");
+    UIViewController *root = YCPDelegateIvar(@"_appViewController");
+    if (![window isKindOfClass:UIWindow.class] || window.rootViewController) return NO;
+    Class nativeClass = NSClassFromString(@"YTAppViewControllerImpl");
+    if (!nativeClass || ![root isKindOfClass:nativeClass]) return NO;
+    if (root.parentViewController || root.viewIfLoaded.window) return NO;
+    YCPLog(@"Attaching YouTube's loaded but windowless root to its main window");
+    window.rootViewController = root;
+    return YES;
+}
+
 @interface YCPHost : UIViewController
 @property(nonatomic, strong) UIViewController *nativeController;
 @property(nonatomic, strong) YCPScaledContentView *content;
@@ -306,9 +328,7 @@ static id YCPReadObject(id object, NSString *name) {
         }
     }
     if (!best) {
-        id delegate = UIApplication.sharedApplication.delegate;
-        Ivar ivar = class_getInstanceVariable([delegate class], "_mainWindow");
-        UIWindow *nativeWindow = ivar ? object_getIvar(delegate, ivar) : nil;
+        UIWindow *nativeWindow = YCPDelegateIvar(@"_mainWindow");
         if ([nativeWindow.rootViewController isKindOfClass:NSClassFromString(@"YTAppViewControllerImpl")]) best = nativeWindow;
     }
     return best;
@@ -364,6 +384,7 @@ static id YCPReadObject(id object, NSString *name) {
         }
         if (self.nativeController) return;
         UIWindow *phone = [self findPhoneWindow];
+        if (!phone && YCPAttachDetachedNativeRoot()) phone = [self findPhoneWindow];
         if (phone) {
             UIViewController *phoneRoot = phone.rootViewController;
             Class nativeClass = NSClassFromString(@"YTAppViewControllerImpl");
@@ -378,7 +399,8 @@ static id YCPReadObject(id object, NSString *name) {
             id navigation = YCPReadObject(phoneRoot, @"appNavigationController");
             NSArray *stack = YCPReadObject(navigation, @"viewControllers");
             if (stack.count == 0) {
-                self.host.status.text = @"Waiting for YouTube to finish loading on the phone…";
+                self.host.status.text = @"Waiting for YouTube to finish loading…";
+                YCPLog(@"Native root has no navigation content yet");
                 [self scheduleRetry];
                 return;
             }

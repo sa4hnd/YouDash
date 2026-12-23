@@ -1,6 +1,6 @@
 """Run native window-transfer regression checks in a booted iOS simulator.
 
-Usage: python3 tests/run_native_surface.py SIMULATOR_UDID [--fallback-only]
+Usage: python3 tests/run_native_surface.py SIMULATOR_UDID [--fallback-only | --detached-only]
 """
 import pathlib
 import plistlib
@@ -8,9 +8,12 @@ import subprocess
 import sys
 import tempfile
 
-fallback_only = "--fallback-only" in sys.argv[2:]
-harness = "native_fallback_harness.m" if fallback_only else "native_surface_harness.m"
-marker = "NATIVE_FALLBACK_TESTS_PASSED" if fallback_only else "NATIVE_SURFACE_TESTS_PASSED"
+if "--fallback-only" in sys.argv[2:]:
+    harness, marker, summary = "native_fallback_harness.m", "NATIVE_FALLBACK_TESTS_PASSED", "Native fallback regression checks passed"
+elif "--detached-only" in sys.argv[2:]:
+    harness, marker, summary = "native_detached_root_harness.m", "NATIVE_DETACHED_ROOT_TESTS_PASSED", "Detached native root regression checks passed"
+else:
+    harness, marker, summary = "native_surface_harness.m", "NATIVE_SURFACE_TESTS_PASSED", "Native surface regression checks passed: startup, transfer, navigation, traits, replacement, restoration, reconnect"
 root = pathlib.Path(__file__).resolve().parents[1]
 def run(*args):
     result = subprocess.run([str(a) for a in args], capture_output=True, text=True)
@@ -38,4 +41,4 @@ with tempfile.TemporaryDirectory(prefix="youmod-surface-test-") as temp:
     output = result.stdout + result.stderr
     if marker not in output:
         raise RuntimeError(output)
-    print("Native fallback regression checks passed" if fallback_only else "Native surface regression checks passed: startup, transfer, navigation, traits, replacement, restoration, reconnect")
+    print(summary)

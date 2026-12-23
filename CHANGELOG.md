@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CarPlay start without the phone app: when iOS starts the process before any window exists, YouTube loads its interface without attaching it and never retries. Attach that loaded root once the car window arrives, so the car no longer stays on “Opening YouTube…”.
 - Mark iOS 27.2 unsupported and distinguish missing scenes from missing windows. Refresh the CarPlay status when a window arrives or disappears. Thanks to [dbzx6r for the fallback and regression harness](https://github.com/sa4hnd/YouDash/pull/5). Playback on 27.2 remains unresolved.
 - Select the iPhoneOS SDK explicitly for both compilers, including builds launched with a macOS SDKROOT.
 - Refresh the YouDash README logo.
