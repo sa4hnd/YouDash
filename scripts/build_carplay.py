@@ -263,6 +263,11 @@ def main():
         for directory in signed_app.rglob("_CodeSignature"):
             if directory.is_dir():
                 shutil.rmtree(directory)
+        # App Store FairPlay leftovers. They list plug-ins that decryption removed,
+        # and iOS then refuses to install any later build over the installed app.
+        for directory in signed_app.rglob("SC_Info"):
+            if directory.is_dir():
+                shutil.rmtree(directory)
         for provision in signed_app.rglob("*.mobileprovision"):
             provision.unlink()
         if not args.unsigned:
