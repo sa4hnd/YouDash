@@ -70,6 +70,9 @@ void YCPBootstrapNativeScene(UIWindowScene *scene, UISceneSession *session, UISc
         if ([delegate respondsToSelector:foreground]) ((void (*)(id, SEL, id))objc_msgSend)(delegate, foreground, scene);
         SEL active = @selector(sceneDidBecomeActive:);
         if ([delegate respondsToSelector:active]) ((void (*)(id, SEL, id))objc_msgSend)(delegate, active, scene);
+        UIWindow *started = mainWindowIvar ? object_getIvar(delegate, mainWindowIvar) : nil;
+        YCPLog(@"Native scene lifecycle finished: window=%@ root=%@", started ? NSStringFromClass(started.class) : @"none",
+            started.rootViewController ? NSStringFromClass(started.rootViewController.class) : @"none");
     } @finally {
         if (original) class_replaceMethod(configClass, flag, original, method_getTypeEncoding(flagMethod));
     }

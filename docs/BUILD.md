@@ -92,6 +92,7 @@ These are not required for an end user to install. The native harnesses require 
 ```sh
 python3 -m unittest discover -s tests -v
 python3 tests/run_native_surface.py YOUR_SIMULATOR_UDID --fallback-only
+python3 tests/run_native_surface.py YOUR_SIMULATOR_UDID --detached-only
 python3 tests/run_native_surface.py YOUR_SIMULATOR_UDID
 python3 tests/run_watch_layout.py YOUR_SIMULATOR_UDID
 ```

@@ -9,6 +9,8 @@ void YCPInstallHeaderLayoutHooks(void);
 void YCPRefreshHeaderScrollObservers(void);
 BOOL YCPShouldOverrideBrowseGrid(id candidate, UIWindow * _Nullable car);
 void YCPBootstrapNativeScene(UIWindowScene *scene, UISceneSession *session, UISceneConnectionOptions *options);
+/// Attaches YouTube's root when it loaded before any window existed. Returns YES if it did.
+BOOL YCPAttachDetachedNativeRoot(void);
 
 @interface YCPSurface : NSObject
 + (instancetype)shared;
